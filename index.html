@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prismas 3D - Estudo Interativo</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.min.js"></script>
+    <style>
+        :root {
+            --primary: #6C63FF;
+            --primary-dark: #5A52D5;
+            --secondary: #FF6584;
+            --accent: #36D1DC;
+            --dark: #2D2B55;
+            --light: #F7F7FF;
+            --gray: #8A8AA3;
+            --success: #4CD964;
+            --warning: #FF9500;
+            --error: #FF3B30;
+            --easy: #4CD964;
+            --medium: #FF9500;
+            --hard: #FF3B30;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: var(--light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .background-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            opacity: 0.3;
+        }
+
+        .floating-shape {
+            position: absolute;
+            background: rgba(108, 99, 255, 0.1);
+            border-radius: 50%;
+            animation: float 15s infinite ease-in-out;
+        }
+
+        .shape-1 {
+            width: 300px;
+            height: 300px;
+            top: 10%;
+            left: 5%;
+            animation-delay: 0s;
+        }
+
+        .shape-2 {
+            width: 200px;
+            height: 200px;
+            top: 60%;
+            right: 10%;
+            animation-delay: 2s;
+        }
+
+        .shape-3 {
+            width: 150px;
+            height: 150px;
+            bottom: 20%;
+            left: 15%;
+            animation-delay: 4s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        header {
+            background: rgba(45, 43, 85, 0.8);
+            backdrop-filter: blur(10px);
+            padding: 2rem 0;
+            text-align: center;
+            border-bottom: 1px solid rgba(108, 99, 255, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(108, 99, 255, 0.1), transparent);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+            letter-spacing: 1px;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--gray);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .nav-container {
+            display: flex;
+            justify-content: center;
+            background: rgba(45, 43, 85, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 50px;
+            padding: 0.5rem;
+            margin: 2rem auto;
+            max-width: 800px;
+            border: 1px solid rgba(108, 99, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .nav-btn {
+            padding: 1rem 2rem;
+            background: transparent;
+            border: none;
+            color: var(--gray);
+            font-weight: 600;
+            border-radius: 40px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(108, 99, 255, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .nav-btn:hover::before {
+            left: 100%;
+        }
+
+        .nav-btn:hover {
+            color: var(--light);
+        }
+
+        .nav-btn.active {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 5px 15px rgba(108, 99, 255, 0.4);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .section.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .card {
+            background: rgba(45, 43, 85, 0.6);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 2.5rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(108, 99, 255, 0.2);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        h2 {
+            font-size: 2.2rem;
+            margin-bottom: 1.5rem;
+            color: var(--light);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        h2 i {
+            color: var(--accent);
+        }
+
+        .intro-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 1.5rem;
+            margin-bottom: 30px;
+        }
+
+        .intro-card {
+            background: rgba(108, 99, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+            border-left: 4px solid var(--primary);
+            transition: transform 0.3s ease;
+        }
+
+        .intro-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .intro-card h3 {
+            color: var(--accent);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            background: rgba(108, 99, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        label {
+            margin-bottom: 0.8rem;
+            font-weight: 600;
+            color: var(--light);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 10px rgba(108, 99, 255, 0.5);
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            background: var(--accent);
+            transform: scale(1.2);
+        }
+
+        input[type="number"] {
+            padding: 0.8rem 1rem;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(108, 99, 255, 0.3);
+            border-radius: 10px;
+            color: var(--light);
+            font-size: 1rem;
+            transition: border 0.3s;
+        }
+
+        input[type="number"]:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(108, 99, 255, 0.3);
+        }
+
+        .canvas-container {
+            width: 100%;
+            height: 500px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 15px;
+            overflow: hidden;
+            margin-bottom: 2rem;
+            position: relative;
+            border: 1px solid rgba(108, 99, 255, 0.2);
+        }
+
+        #prism-3d {
+            width: 100%;
+            height: 100%;
+        }
+
+        .prism-info {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .info-item {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 1.5rem;
+            border-radius: 15px;
+            text-align: center;
+            transition: transform 0.3s;
+            box-shadow: 0 5px 15px rgba(108, 99, 255, 0.3);
+        }
+
+        .info-item:hover {
+            transform: translateY(-5px);
+        }
+
+        .info-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+        .info-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        .quiz-container {
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        .question {
+            background: rgba(108, 99, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+            border-left: 4px solid var(--primary);
+            position: relative;
+        }
+
+        .difficulty-badge {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .difficulty-easy {
+            background: var(--easy);
+        }
+
+        .difficulty-medium {
+            background: var(--medium);
+        }
+
+        .difficulty-hard {
+            background: var(--hard);
+        }
+
+        .question h3 {
+            margin-bottom: 1.5rem;
+            color: var(--light);
+            font-size: 1.3rem;
+            padding-right: 100px;
+        }
+
+        .options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0.8rem;
+        }
+
+        .option {
+            padding: 1rem 1.2rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(108, 99, 255, 0.2);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+
+        .option:hover {
+            background: rgba(108, 99, 255, 0.2);
+            border-color: var(--primary);
+        }
+
+        .option.selected {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .option.correct {
+            background: var(--success);
+            color: white;
+            border-color: var(--success);
+        }
+
+        .option.incorrect {
+            background: var(--error);
+            color: white;
+            border-color: var(--error);
+        }
+
+        .quiz-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 2rem;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 5px 15px rgba(108, 99, 255, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(108, 99, 255, 0.6);
+        }
+
+        .btn:active {
+            transform: translateY(1px);
+        }
+
+        .btn:disabled {
+            background: var(--gray);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .calculator {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .calc-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .calc-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .calc-result {
+            background: rgba(108, 99, 255, 0.1);
+            padding: 2rem;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            border-left: 4px solid var(--primary);
+        }
+
+        .result-item {
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .result-label {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--light);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .result-value {
+            font-size: 1.5rem;
+            color: var(--accent);
+            font-weight: bold;
+        }
+
+        footer {
+            background: rgba(45, 43, 85, 0.8);
+            backdrop-filter: blur(10px);
+            color: white;
+            text-align: center;
+            padding: 3rem 0;
+            margin-top: 4rem;
+            border-top: 1px solid rgba(108, 99, 255, 0.3);
+        }
+
+        .footer-content {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .footer-content p {
+            margin-bottom: 1rem;
+        }
+
+        .social-icons {
+            display: flex;
+            justify-content: center;
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .social-icons a {
+            color: white;
+            font-size: 1.5rem;
+            transition: transform 0.3s, color 0.3s;
+        }
+
+        .social-icons a:hover {
+            transform: translateY(-5px);
+            color: var(--accent);
+        }
+
+        @media (max-width: 768px) {
+            .calculator {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-container {
+                flex-wrap: wrap;
+            }
+            
+            .nav-btn {
+                flex: 1;
+                min-width: 140px;
+                justify-content: center;
+            }
+            
+            h1 {
+                font-size: 2.5rem;
+            }
+            
+            .container {
+                padding: 0 1rem;
+            }
+            
+            .question h3 {
+                padding-right: 0;
+            }
+            
+            .difficulty-badge {
+                position: static;
+                display: inline-block;
+                margin-bottom: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background-animation">
+        <div class="floating-shape shape-1"></div>
+        <div class="floating-shape shape-2"></div>
+        <div class="floating-shape shape-3"></div>
+    </div>
+
+    <header>
+        <h1><i class="fas fa-cube"></i> Mundo dos Prismas</h1>
+        <p class="subtitle">Explore o mundo dos prismas com modelos 3D interativos, quizzes e calculadoras</p>
+    </header>
+    
+    <div class="container">
+        <div class="nav-container">
+            <button class="nav-btn active" data-target="intro">
+                <i class="fas fa-home"></i> Introdução
+            </button>
+            <button class="nav-btn" data-target="model">
+                <i class="fas fa-cube"></i> Modelo 3D
+            </button>
+            <button class="nav-btn" data-target="quiz">
+                <i class="fas fa-question-circle"></i> Quiz
+            </button>
+            <button class="nav-btn" data-target="calculator">
+                <i class="fas fa-calculator"></i> Calculadora
+            </button>
+        </div>
+        
+        <!-- Seção de Introdução -->
+        <section id="intro" class="section active">
+            <h2><i class="fas fa-info-circle"></i> O que são Prismas?</h2>
+            <div class="card">
+                <p>Prismas são sólidos geométricos tridimensionais que possuem duas bases paralelas e congruentes, conectadas por faces laterais que são paralelogramos. O nome do prisma está relacionado com o formato de suas bases.</p>
+                
+                <div class="intro-grid">
+                    <div class="intro-card">
+                        <h3><i class="fas fa-shapes"></i> Elementos de um Prisma</h3>
+                        <ul>
+                            <li><strong>Bases:</strong> As duas faces paralelas e congruentes</li>
+                            <li><strong>Faces laterais:</strong> Paralelogramos que ligam as bases</li>
+                            <li><strong>Arestas:</strong> Segmentos de reta formados pelo encontro de duas faces</li>
+                            <li><strong>Vértices:</strong> Pontos de encontro das arestas</li>
+                            <li><strong>Altura:</strong> Distância entre as bases</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="intro-card">
+                        <h3><i class="fas fa-sort"></i> Classificação dos Prismas</h3>
+                        <p>Os prismas podem ser classificados de acordo com:</p>
+                        <ul>
+                            <li><strong>Forma da base:</strong> Triangular, quadrangular, pentagonal, hexagonal, etc.</li>
+                            <li><strong>Inclinação das arestas laterais:</strong> Prisma reto (arestas perpendiculares às bases) ou oblíquo (arestas inclinadas em relação às bases)</li>
+                        </ul>
+                    </div>
+                </div>
+                    
+                    <div class="intro-card">
+                        <h3><i class="fas fa-calculator"></i> Fórmulas Principais</h3>
+                        <div class="prism-info">
+                            <div class="info-item">
+                                <div class="info-label">Área da Base</div>
+                                <div class="info-value">A<sub>b</sub></div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Área Lateral</div>
+                                <div class="info-value">A<sub>l</sub> = P × h</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Área Total</div>
+                                <div class="info-value">A<sub>t</sub> = A<sub>l</sub> + 2A<sub>b</sub></div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Volume</div>
+                                <div class="info-value">V = A<sub>b</sub> × h</div>
+                            </div>
+                        </div>
+                    </div>
+            </div>
+        </section>
+        
+        <!-- Seção do Modelo 3D -->
+        <section id="model" class="section">
+            <h2><i class="fas fa-cube"></i> Modelo 3D Interativo</h2>
+            <div class="card">
+                <p>Use os controles abaixo para alterar o número de lados da base e a altura do prisma. Você pode arrastar o modelo para visualizá-lo de diferentes ângulos.</p>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="sides"><i class="fas fa-vector-square"></i> Número de lados da base:</label>
+                        <input type="range" id="sides" min="3" max="12" value="6">
+                        <input type="number" id="sides-value" min="3" max="12" value="6">
+                    </div>
+                    <div class="control-group">
+                        <label for="height"><i class="fas fa-arrows-alt-v"></i> Altura do prisma:</label>
+                        <input type="range" id="height" min="1" max="10" value="3" step="0.1">
+                        <input type="number" id="height-value" min="1" max="10" value="3" step="0.1">
+                    </div>
+                    <div class="control-group">
+                        <label for="rotation"><i class="fas fa-sync-alt"></i> Rotação automática:</label>
+                        <input type="checkbox" id="rotation" checked>
+                    </div>
+                </div>
+                
+                <div class="canvas-container">
+                    <div id="prism-3d"></div>
+                </div>
+                
+                <div class="prism-info">
+                    <div class="info-item">
+                        <div class="info-label">Número de Faces</div>
+                        <div class="info-value" id="face-count">8</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Número de Vértices</div>
+                        <div class="info-value" id="vertex-count">12</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Número de Arestas</div>
+                        <div class="info-value" id="edge-count">18</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Área da Base</div>
+                        <div class="info-value" id="base-area">2.60</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Área Lateral</div>
+                        <div class="info-value" id="lateral-area">18.00</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Área Total</div>
+                        <div class="info-value" id="total-area">23.20</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Volume</div>
+                        <div class="info-value" id="volume">7.80</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Seção do Quiz -->
+        <section id="quiz" class="section">
+            <h2><i class="fas fa-question-circle"></i> Quiz sobre Prismas</h2>
+            <div class="card">
+                <p>Teste seus conhecimentos sobre prismas respondendo às questões abaixo. As questões estão organizadas por nível de dificuldade.</p>
+                
+                <div class="quiz-container">
+                    <!-- Questões Fáceis -->
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-easy">Fácil</span>
+                        <h3>1. Quantas faces tem um prisma hexagonal?</h3>
+                        <div class="options">
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> 8</div>
+                            <div class="option"><i class="far fa-circle"></i> 6</div>
+                            <div class="option"><i class="far fa-circle"></i> 12</div>
+                            <div class="option"><i class="far fa-circle"></i> 10</div>
+                        </div>
+                    </div>
+                    
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-easy">Fácil</span>
+                        <h3>2. Qual é a fórmula para calcular o volume de um prisma?</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> V = A<sub>l</sub> × h</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> V = A<sub>b</sub> × h</div>
+                            <div class="option"><i class="far fa-circle"></i> V = P × h</div>
+                            <div class="option"><i class="far fa-circle"></i> V = A<sub>t</sub> × h</div>
+                        </div>
+                    </div>
+                    
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-easy">Fácil</span>
+                        <h3>3. Em um prisma reto, as arestas laterais são:</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> Paralelas às bases</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> Perpendiculares às bases</div>
+                            <div class="option"><i class="far fa-circle"></i> Oblíquas às bases</div>
+                            <div class="option"><i class="far fa-circle"></i> Nenhuma das anteriores</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Questões Médias -->
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-medium">Médio</span>
+                        <h3>4. Quantas arestas tem um prisma triangular?</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> 6</div>
+                            <div class="option"><i class="far fa-circle"></i> 8</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> 9</div>
+                            <div class="option"><i class="far fa-circle"></i> 12</div>
+                        </div>
+                    </div>
+                    
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-medium">Médio</span>
+                        <h3>5. A área total de um prisma é calculada por:</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> A<sub>t</sub> = A<sub>b</sub> + A<sub>l</sub></div>
+                            <div class="option"><i class="far fa-circle"></i> A<sub>t</sub> = 2A<sub>b</sub> + A<sub>l</sub></div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> A<sub>t</sub> = A<sub>l</sub> + 2A<sub>b</sub></div>
+                            <div class="option"><i class="far fa-circle"></i> A<sub>t</sub> = A<sub>b</sub> + 2A<sub>l</sub></div>
+                        </div>
+                    </div>
+                    
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-medium">Médio</span>
+                        <h3>6. Um prisma com base pentagonal tem quantas arestas?</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> 10</div>
+                            <div class="option"><i class="far fa-circle"></i> 12</div>
+                            <div class="option"><i class="far fa-circle"></i> 14</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> 15</div>
+                        </div>
+                    </div>
+                    
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-medium">Médio</span>
+                        <h3>7. Qual destes NÃO é um exemplo de prisma?</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> Caixa de sapato</div>
+                            <div class="option"><i class="far fa-circle"></i> Lápis hexagonal</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> Bola de futebol</div>
+                            <div class="option"><i class="far fa-circle"></i> Caixa d'água</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Questões Difíceis -->
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-hard">Difícil</span>
+                        <h3>8. Se um prisma tem 18 arestas, quantos lados tem sua base?</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> 4</div>
+                            <div class="option"><i class="far fa-circle"></i> 5</div>
+                            <div class="option"><i class="far fa-circle"></i> 7</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> 6</div>
+                        </div>
+                    </div>
+                    
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-hard">Difícil</span>
+                        <h3>9. Um prisma oblíquo tem:</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> Bases não paralelas</div>
+                            <div class="option"><i class="far fa-circle"></i> Faces laterais triangulares</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> Arestas laterais inclinadas</div>
+                            <div class="option"><i class="far fa-circle"></i> Bases de tamanhos diferentes</div>
+                        </div>
+                    </div>
+                    
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-hard">Difícil</span>
+                        <h3>10. A relação de Euler para poliedros convexos é:</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> V + A = F + 2</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> V + F = A + 2</div>
+                            <div class="option"><i class="far fa-circle"></i> V + A + F = 0</div>
+                            <div class="option"><i class="far fa-circle"></i> V - F + A = 2</div>
+                        </div>
+                    </div>
+                    
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-hard">Difícil</span>
+                        <h3>11. Um prisma com 14 vértices tem quantas faces?</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> 6</div>
+                            <div class="option"><i class="far fa-circle"></i> 8</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> 9</div>
+                            <div class="option"><i class="far fa-circle"></i> 10</div>
+                        </div>
+                    </div>
+                    
+                    <div class="question">
+                        <span class="difficulty-badge difficulty-hard">Difícil</span>
+                        <h3>12. Se a área da base de um prisma é 24 cm² e sua altura é 5 cm, qual é seu volume?</h3>
+                        <div class="options">
+                            <div class="option"><i class="far fa-circle"></i> 29 cm³</div>
+                            <div class="option"><i class="far fa-circle"></i> 100 cm³</div>
+                            <div class="option"><i class="far fa-circle"></i> 48 cm³</div>
+                            <div class="option" data-correct="true"><i class="far fa-circle"></i> 120 cm³</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="quiz-controls">
+                    <button class="btn" id="check-answers">
+                        <i class="fas fa-check-circle"></i> Verificar Respostas
+                    </button>
+                    <button class="btn" id="reset-quiz">
+                        <i class="fas fa-redo"></i> Reiniciar Quiz
+                    </button>
+                </div>
+                
+                <div id="quiz-result" style="margin-top: 1.5rem; text-align: center; font-weight: bold; display: none;"></div>
+            </div>
+        </section>
+        
+        <!-- Seção da Calculadora -->
+        <section id="calculator" class="section">
+            <h2><i class="fas fa-calculator"></i> Calculadora de Prismas</h2>
+            <div class="card">
+                <p>Use esta calculadora para determinar as propriedades de um prisma. Insira os valores conhecidos e a calculadora determinará os valores desconhecidos.</p>
+                
+                <div class="calculator">
+                    <div class="calc-inputs">
+                        <div class="calc-group">
+                            <label for="calc-sides"><i class="fas fa-vector-square"></i> Número de lados da base:</label>
+                            <input type="number" id="calc-sides" min="3" max="12" value="6">
+                        </div>
+                        
+                        <div class="calc-group">
+                            <label for="calc-side-length"><i class="fas fa-ruler"></i> Comprimento do lado da base:</label>
+                            <input type="number" id="calc-side-length" min="1" value="2" step="0.1">
+                        </div>
+                        
+                        <div class="calc-group">
+                            <label for="calc-height"><i class="fas fa-arrows-alt-v"></i> Altura do prisma:</label>
+                            <input type="number" id="calc-height" min="1" value="5" step="0.1">
+                        </div>
+                        
+                        <button class="btn" id="calculate">
+                            <i class="fas fa-calculator"></i> Calcular
+                        </button>
+                    </div>
+                    
+                    <div class="calc-result">
+                        <div class="result-item">
+                            <div class="result-label"><i class="fas fa-shapes"></i> Área da Base</div>
+                            <div class="result-value" id="calc-base-area">-</div>
+                        </div>
+                        
+                        <div class="result-item">
+                            <div class="result-label"><i class="fas fa-ruler-combined"></i> Perímetro da Base</div>
+                            <div class="result-value" id="calc-perimeter">-</div>
+                        </div>
+                        
+                        <div class="result-item">
+                            <div class="result-label"><i class="fas fa-square"></i> Área Lateral</div>
+                            <div class="result-value" id="calc-lateral-area">-</div>
+                        </div>
+                        
+                        <div class="result-item">
+                            <div class="result-label"><i class="fas fa-border-all"></i> Área Total</div>
+                            <div class="result-value" id="calc-total-area">-</div>
+                        </div>
+                        
+                        <div class="result-item">
+                            <div class="result-label"><i class="fas fa-cube"></i> Volume</div>
+                            <div class="result-value" id="calc-volume">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+    
+    <footer>
+        <div class="footer-content">
+            <p>© 2025 - Mundo dos Prismas</p>
+        </div>
+    </footer>
+
+    <script>
+        // Navegação entre seções
+        document.querySelectorAll('.nav-btn').forEach(button => {
+            button.addEventListener('click', () => {
+                // Remover classe active de todos os botões
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                });
+                
+                // Adicionar classe active ao botão clicado
+                button.classList.add('active');
+                
+                // Esconder todas as seções
+                document.querySelectorAll('.section').forEach(section => {
+                    section.classList.remove('active');
+                });
+                
+                // Mostrar a seção correspondente
+                const target = button.getAttribute('data-target');
+                document.getElementById(target).classList.add('active');
+            });
+        });
+
+        // Inicializar Three.js para o modelo 3D
+        let scene, camera, renderer, prism, controls;
+        let rotationEnabled = true;
+
+        function init3D() {
+            // Configurar cena
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a2e);
+            
+            // Configurar câmera
+            const container = document.getElementById('prism-3d');
+            camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+            camera.position.z = 5;
+            
+            // Configurar renderizador
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(container.clientWidth, container.clientHeight);
+            container.appendChild(renderer.domElement);
+            
+            // Adicionar controles de órbita
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            
+            // Adicionar luzes
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+            
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(5, 5, 5);
+            scene.add(directionalLight);
+            
+            // Criar prisma inicial
+            createPrism(6, 3);
+            
+            // Animação
+            function animate() {
+                requestAnimationFrame(animate);
+                
+                if (prism && rotationEnabled) {
+                    prism.rotation.y += 0.005;
+                }
+                
+                controls.update();
+                renderer.render(scene, camera);
+            }
+            
+            animate();
+            
+            // Redimensionar
+            window.addEventListener('resize', () => {
+                camera.aspect = container.clientWidth / container.clientHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(container.clientWidth, container.clientHeight);
+            });
+        }
+
+        // Criar prisma 3D
+        function createPrism(sides, height) {
+            if (prism) {
+                scene.remove(prism);
+            }
+            
+            const geometry = new THREE.CylinderGeometry(1, 1, height, sides, 1, false);
+            const material = new THREE.MeshPhongMaterial({ 
+                color: 0x6C63FF,
+                transparent: true,
+                opacity: 0.8,
+                shininess: 100,
+                wireframe: false
+            });
+            
+            prism = new THREE.Mesh(geometry, material);
+            scene.add(prism);
+            
+            // Atualizar informações do prisma em tempo real
+            updatePrismInfo(sides, height);
+        }
+
+        // Atualizar informações do prisma em tempo real
+        function updatePrismInfo(sides, height) {
+            const faceCount = sides + 2;
+            const vertexCount = sides * 2;
+            const edgeCount = sides * 3;
+            
+            // Calcular propriedades geométricas
+            const baseArea = (sides * Math.pow(1, 2)) / (4 * Math.tan(Math.PI / sides));
+            const perimeter = sides * 1; // Assumindo lado = 1 para o modelo
+            const lateralArea = perimeter * height;
+            const totalArea = lateralArea + 2 * baseArea;
+            const volume = baseArea * height;
+            
+            // Atualizar a interface
+            document.getElementById('face-count').textContent = faceCount;
+            document.getElementById('vertex-count').textContent = vertexCount;
+            document.getElementById('edge-count').textContent = edgeCount;
+            document.getElementById('base-area').textContent = baseArea.toFixed(2);
+            document.getElementById('lateral-area').textContent = lateralArea.toFixed(2);
+            document.getElementById('total-area').textContent = totalArea.toFixed(2);
+            document.getElementById('volume').textContent = volume.toFixed(2);
+        }
+
+        // Controles do modelo 3D
+        const sidesSlider = document.getElementById('sides');
+        const sidesValue = document.getElementById('sides-value');
+        const heightSlider = document.getElementById('height');
+        const heightValue = document.getElementById('height-value');
+        const rotationCheckbox = document.getElementById('rotation');
+
+        // Sincronizar slider e input numérico para número de lados
+        sidesSlider.addEventListener('input', () => {
+            sidesValue.value = sidesSlider.value;
+            createPrism(parseInt(sidesSlider.value), parseFloat(heightSlider.value));
+        });
+
+        sidesValue.addEventListener('input', () => {
+            if (sidesValue.value < 3) sidesValue.value = 3;
+            if (sidesValue.value > 12) sidesValue.value = 12;
+            sidesSlider.value = sidesValue.value;
+            createPrism(parseInt(sidesValue.value), parseFloat(heightSlider.value));
+        });
+
+        // Sincronizar slider e input numérico para altura
+        heightSlider.addEventListener('input', () => {
+            heightValue.value = heightSlider.value;
+            createPrism(parseInt(sidesSlider.value), parseFloat(heightSlider.value));
+        });
+
+        heightValue.addEventListener('input', () => {
+            if (heightValue.value < 1) heightValue.value = 1;
+            if (heightValue.value > 10) heightValue.value = 10;
+            heightSlider.value = heightValue.value;
+            createPrism(parseInt(sidesSlider.value), parseFloat(heightValue.value));
+        });
+
+        // Controle de rotação
+        rotationCheckbox.addEventListener('change', () => {
+            rotationEnabled = rotationCheckbox.checked;
+        });
+
+        // Quiz
+        const checkAnswersBtn = document.getElementById('check-answers');
+        const resetQuizBtn = document.getElementById('reset-quiz');
+        const quizResult = document.getElementById('quiz-result');
+
+        checkAnswersBtn.addEventListener('click', () => {
+            let correctCount = 0;
+            const questions = document.querySelectorAll('.question');
+            
+            questions.forEach(question => {
+                const options = question.querySelectorAll('.option');
+                let answered = false;
+                
+                options.forEach(option => {
+                    if (option.classList.contains('selected')) {
+                        answered = true;
+                        if (option.hasAttribute('data-correct')) {
+                            option.classList.add('correct');
+                            correctCount++;
+                        } else {
+                            option.classList.add('incorrect');
+                            // Mostrar a resposta correta
+                            options.forEach(opt => {
+                                if (opt.hasAttribute('data-correct')) {
+                                    opt.classList.add('correct');
+                                }
+                            });
+                        }
+                    }
+                });
+                
+                if (!answered) {
+                    // Mostrar a resposta correta se não foi respondida
+                    options.forEach(opt => {
+                        if (opt.hasAttribute('data-correct')) {
+                            opt.classList.add('correct');
+                        }
+                    });
+                }
+            });
+            
+            // Mostrar resultado
+            quizResult.style.display = 'block';
+            quizResult.textContent = `Você acertou ${correctCount} de ${questions.length} questões!`;
+            
+            if (correctCount === questions.length) {
+                quizResult.style.color = 'var(--success)';
+                quizResult.innerHTML += '<br><i class="fas fa-trophy"></i> Excelente! Você é um expert em prismas!';
+            } else if (correctCount >= questions.length / 2) {
+                quizResult.style.color = 'var(--warning)';
+                quizResult.innerHTML += '<br><i class="fas fa-star"></i> Bom trabalho! Continue estudando!';
+            } else {
+                quizResult.style.color = 'var(--error)';
+                quizResult.innerHTML += '<br><i class="fas fa-book"></i> Revise o conteúdo e tente novamente!';
+            }
+            
+            // Desabilitar opções após verificar
+            document.querySelectorAll('.option').forEach(option => {
+                option.style.pointerEvents = 'none';
+            });
+            
+            checkAnswersBtn.disabled = true;
+        });
+
+        resetQuizBtn.addEventListener('click', () => {
+            document.querySelectorAll('.option').forEach(option => {
+                option.classList.remove('selected', 'correct', 'incorrect');
+                option.style.pointerEvents = 'auto';
+            });
+            
+            quizResult.style.display = 'none';
+            checkAnswersBtn.disabled = false;
+        });
+
+        // Selecionar opções do quiz
+        document.querySelectorAll('.option').forEach(option => {
+            option.addEventListener('click', () => {
+                // Remover seleção de outras opções na mesma pergunta
+                const question = option.closest('.question');
+                question.querySelectorAll('.option').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                
+                // Selecionar a opção clicada
+                option.classList.add('selected');
+            });
+        });
+
+        // Calculadora
+        const calculateBtn = document.getElementById('calculate');
+
+        calculateBtn.addEventListener('click', () => {
+            const sides = parseInt(document.getElementById('calc-sides').value);
+            const sideLength = parseFloat(document.getElementById('calc-side-length').value);
+            const height = parseFloat(document.getElementById('calc-height').value);
+            
+            // Calcular propriedades
+            const perimeter = sides * sideLength;
+            const apothem = sideLength / (2 * Math.tan(Math.PI / sides));
+            const baseArea = (perimeter * apothem) / 2;
+            const lateralArea = perimeter * height;
+            const totalArea = lateralArea + 2 * baseArea;
+            const volume = baseArea * height;
+            
+            // Atualizar resultados
+            document.getElementById('calc-base-area').textContent = baseArea.toFixed(2);
+            document.getElementById('calc-perimeter').textContent = perimeter.toFixed(2);
+            document.getElementById('calc-lateral-area').textContent = lateralArea.toFixed(2);
+            document.getElementById('calc-total-area').textContent = totalArea.toFixed(2);
+            document.getElementById('calc-volume').textContent = volume.toFixed(2);
+        });
+
+        // Inicializar a cena 3D quando a página carregar
+        window.addEventListener('load', () => {
+            init3D();
+            // Calcular automaticamente ao carregar a página
+            calculateBtn.click();
+        });
+    </script>
+</body>
+</html>
